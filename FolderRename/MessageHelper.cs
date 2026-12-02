@@ -1,45 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 
 namespace FolderRename
 {
-    class MessageHelper
+    internal static class MessageHelper
     {
-        #region Mesaj ile ilgili classlar.
+        private const string InfoCaption = "Bilgi";
+        private const string ErrorCaption = "Hata";
 
-        /// <summary>
-        /// Ekrana bilgi mesajı çıkartır.
-        /// </summary>
-        /// <param name="_message"></param>
-        /// <param name="_caption"></param>
-        public void messageInformationShow(string _message, string _caption)
+        public static void ShowInfo(string message, string caption = InfoCaption)
         {
-            MessageBox.Show(_message, _caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        /// <summary>
-        /// Ekrana hata mesajı çıkartır.
-        /// </summary>
-        /// <param name="_message"></param>
-        /// <param name="_caption"></param>
-        public void messageErrorShow(string _message, string _caption)
+        public static void ShowError(string message)
         {
-            MessageBox.Show(_message, _caption, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(message, ErrorCaption, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-
-        /// <summary>
-        /// Ekrana uyarı mesajı çıkartır.
-        /// </summary>
-        /// <param name="_message"></param>
-        /// <param name="_caption"></param>
-        public void messageWarningShow(string _message, string _caption)
-        {
-            MessageBox.Show(_message, _caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-        #endregion
     }
 }

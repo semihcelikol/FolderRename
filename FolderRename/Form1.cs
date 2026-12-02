@@ -1,354 +1,102 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
+using FolderRename.Renaming;
 
 namespace FolderRename
 {
     public partial class Form1 : Form
     {
-        MessageHelper messageHelper = new MessageHelper();
-        public string[] selectedFilePath;
-        string directoryName;
-        string fileName, fromFile;
-        string toFile;
-        FileInfo fi;
+        private const string HelpCaption = "Nedir ?";
+        private const string SuccessMessage = "Dosya isimleri başarılı bir şekilde değiştirildi.";
+        private const string WebSiteUrl = "http://semihcelikol.com";
+        private const string ContactMail = "mailto:semihcelikol@outlook.com";
+
+        private readonly Dictionary<CheckBox, Panel> modePanels;
+
+        /// <summary>Geri alınabilecek son değişim; henüz değişim yapılmadıysa null.</summary>
+        private List<RenameOperation> lastOperations;
 
         public Form1()
         {
             InitializeComponent();
+
+            modePanels = new Dictionary<CheckBox, Panel>
+            {
+                { checkBoxManuel, panelManuel },
+                { checkBoxManuel2, panelManuel2 },
+                { checkBoxAutoChange1, panelAuto1 },
+                { checkBoxAutoChange2, panelAuto2 },
+                { checkBoxAutoChange3, panelAuto3 },
+            };
         }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            checkBoxManuel.Checked = true;
+            UpdateModePanels();
+        }
+
+        #region Mod seçimi
+
+        private void modeCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateModePanels();
+        }
+
+        /// <summary>
+        /// Bir mod seçiliyken diğer modların panelleri kapatılır; böylece aynı anda tek mod seçilebilir.
+        /// </summary>
+        private void UpdateModePanels()
+        {
+            CheckBox selected = modePanels.Keys.FirstOrDefault(checkBox => checkBox.Checked);
+
+            foreach (var pair in modePanels)
+                pair.Value.Enabled = selected == null || pair.Key == selected;
+        }
+
+        #endregion
+
+        #region Dosya listesi
 
         private void btnFileSelect_Click(object sender, EventArgs e)
         {
-            openFileDialog1.ShowDialog();
-
-            openFileDialog1.Multiselect = true;
-
-            selectedFilePath = openFileDialog1.FileNames;
-
-            foreach (var item in selectedFilePath)
-            {
-                listBoxFirstFile.Items.Add(item);
-            }
+            if (openFileDialog1.ShowDialog(this) == DialogResult.OK)
+                AddToFileList(openFileDialog1.FileNames);
         }
 
-        private void btnChange_Click(object sender, EventArgs e)
+        /// <summary>Listede zaten olan dosyalar ikinci kez eklenmez.</summary>
+        private void AddToFileList(IEnumerable<string> paths)
         {
-            if (panelManuel.Enabled)
-            {
-                this.manuelChange();
-            }
+            var existing = new HashSet<string>(listBoxFirstFile.Items.Cast<string>(), StringComparer.OrdinalIgnoreCase);
 
-            if (panelManuel2.Enabled)
-            {
-                this.manuelChange2();
-            }
-
-            if (panelAuto1.Enabled)
-            {
-                this.autoChange1();
-            }
-
-            if (panelAuto2.Enabled)
-            {
-                this.autoChange2();
-            }
-
-            if (panelAuto3.Enabled)
-            {
-                this.autoChange3();
-            }
+            listBoxFirstFile.BeginUpdate();
+            foreach (string path in paths.Where(existing.Add))
+                listBoxFirstFile.Items.Add(path);
+            listBoxFirstFile.EndUpdate();
         }
 
-        /// <summary>
-        /// Manuel isim değiştirme işlemleri
-        /// </summary>
-        private void manuelChange()
+        private void listBoxFirstFile_SelectedIndexChanged(object sender, EventArgs e)
         {
-            try
-            {
-                if (checkBoxManuel.Checked)
-                {
-                    if (txtManuel.Text != string.Empty && listBoxFirstFile.Items.Count != 0)
-                    {
-                        string selectedRecord = listBoxFirstFile.SelectedItem.ToString();
-
-                        if (File.Exists(selectedRecord))
-                        {
-                            File.Move(selectedRecord, txtManuel.Text + txtManuelExtension.Text);
-                            messageHelper.messageInformationShow("Dosya isimleri Başarılı bir şekilde değiştirildi.", "Bilgi");
-
-                            //Değişen hali listBox'a yazılır.
-                            listBoxChangeFile.Items.Add(txtManuel.Text);
-                            listBoxFirstFile.Items.Clear();
-                        }
-                        else
-                        {
-                            messageHelper.messageErrorShow("Başarısız terkar deneyin.", "HATA");
-                        }
-                    }
-                    else
-                    {
-                        messageHelper.messageErrorShow("Boş geçtiniz", "HATA");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                messageHelper.messageErrorShow(ex.Message, "Hata");
-            }
-        }
-
-        /// <summary>
-        /// Otomatik isim değiştirme işlemleri 1
-        /// </summary>
-        private void autoChange1()
-        {
-            try
-            {
-                if (checkBoxAutoChange1.Checked)
-                {
-                    int autoChangeValue = Convert.ToInt32(cbAutoChange1.Text);
-
-                    if (cbAutoChange1.Text != string.Empty && listBoxFirstFile.Items.Count != 0)
-                    {
-                        //Seçili dosyalarda dönüp, sırayla dosya isimlerinin başına sayacı yazar.
-                        foreach (string item in listBoxFirstFile.Items)
-                        {
-                            fi = new FileInfo(item);
-                            fromFile = fi.FullName;
-                            fileName = fi.Name;
-                            directoryName = fi.DirectoryName;
-
-                            toFile = autoChangeValue.ToString() + fileName;
-                            toFile = directoryName + @"\" + toFile;
-
-                            File.Move(fromFile, toFile);
-
-                            autoChangeValue++;
-                            listBoxChangeFile.Items.Add(toFile);
-                        }
-                        messageHelper.messageInformationShow("Dosya isimleri Başarılı bir şekilde değiştirildi.", "Bilgi");
-                        cbAutoChange1.Text = string.Empty;
-                        listBoxFirstFile.Items.Clear();
-                    }
-                    else
-                    {
-                        messageHelper.messageErrorShow("Boş geçtiniz", "HATA");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                messageHelper.messageErrorShow(ex.Message, "Hata");
-            }
-        }
-
-        /// <summary>
-        /// Otomatik isim değiştirme işlemleri 2
-        /// </summary>
-        private void autoChange2()
-        {
-            try
-            {
-                if (checkBoxAutoChange2.Checked)
-                {
-                    if (cbAutoChange2.Text != string.Empty && listBoxFirstFile.Items.Count != 0)
-                    {
-                        int autoChangeValue = Convert.ToInt32(cbAutoChange2.Text);
-                        int listItemIndexOf;
-                        string fromFile, toFile, toFile2;
-                        string subStrFile, subStrFile2;
-
-                        //Seçili dosyalarda dönüp, sırayla dosya isimlerinin başına sayacı yazar.
-                        foreach (string item2 in listBoxFirstFile.Items)
-                        {
-                            fromFile = item2;
-
-                            //dosya da ki son slash işaretinin indexi alınır.
-                            listItemIndexOf = fromFile.LastIndexOf("\\");
-
-                            //listItemIndexOf + 1 ekleyip son slahtan sonra ki dosya adını alıyoruz.
-                            subStrFile = fromFile.Substring(1 + listItemIndexOf).ToString();
-                            //Slash ile Nokta arasında ki veri alınır.
-                            subStrFile2 = subStrFile.Substring(1, subStrFile.IndexOf(".") - 1).ToString();
-
-                            //son slash'tan sonra dosya adı geliyor, dosya adının önüne sayacı yazıyoruz.
-                            toFile = subStrFile2 + autoChangeValue;
-
-                            //eski dosya adını, yeni dosya adı ile değiştiriyoruz.
-                            toFile2 = fromFile.Replace(subStrFile2, toFile);
-
-                            //Yeni dosya adlı verimizi, eski dosyamızın olduğu yere taşıyoruz.
-                            File.Move(fromFile, toFile2);
-
-                            listBoxChangeFile.Items.Add(toFile2);
-                            autoChangeValue++;
-                        }
-                        messageHelper.messageInformationShow("Dosya isimleri Başarılı bir şekilde değiştirildi.", "Bilgi");
-                        cbAutoChange2.Text = string.Empty;
-                        listBoxFirstFile.Items.Clear();
-                    }
-                    else
-                    {
-                        messageHelper.messageErrorShow("Boş geçtiniz", "HATA");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                messageHelper.messageErrorShow(ex.Message, "Hata");
-            }
-        }
-
-        /// <summary>
-        /// Otomatik isim değiştirme işlemleri 3
-        /// </summary>
-        private void autoChange3()
-        {
-            try
-            {
-                if (checkBoxAutoChange3.Checked)
-                {
-                    int autoChangeValue = Convert.ToInt32(cbAutoChange3.Text);
-
-                    if (cbAutoChange3.Text != string.Empty && listBoxFirstFile.Items.Count != 0)
-                    {
-                        //Seçili dosyalarda dönüp, sırayla dosya isimlerine sayacı yazar.
-                        foreach (string item3 in listBoxFirstFile.Items)
-                        {
-                            fi = new FileInfo(item3);
-                            fromFile = fi.FullName;
-                            directoryName = fi.DirectoryName;
-
-                            toFile = autoChangeValue.ToString() + fi.Extension;
-                            toFile = directoryName + @"\" + toFile;
-
-                            File.Move(fromFile, toFile);
-
-                            autoChangeValue++;
-                            listBoxChangeFile.Items.Add(toFile);
-                        }
-
-                        messageHelper.messageInformationShow("Dosya isimleri Başarılı bir şekilde değiştirildi.", "Bilgi");
-
-                        listBoxFirstFile.Items.Clear();
-                        cbAutoChange3.Text = string.Empty;
-                        autoChangeValue = 0;
-                    }
-                    else
-                    {
-                        messageHelper.messageErrorShow("Boş geçtiniz", "HATA");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                messageHelper.messageErrorShow(ex.Message, "Hata");
-            }
-            
-        }
-
-        /// <summary>
-        /// Manuel isim değiştirme işlemleri 2
-        /// </summary>
-        private void manuelChange2()
-        {
-            try
-            {
-                if (checkBoxManuel2.Checked)
-                {
-                    int autoChangeValue = Convert.ToInt32(cbManuel2Change.Text);
-
-                    if (cbManuel2Change.Text != string.Empty && listBoxFirstFile.Items.Count != 0)
-                    {
-                        foreach (string item in listBoxFirstFile.Items)
-                        {
-                            fi = new FileInfo(item);
-                            fromFile = fi.FullName;
-                            fileName = fi.Name;
-                            directoryName = fi.DirectoryName;
-                            string fiExtension = fi.Extension;
-
-                            toFile = txtManuel2.Text.ToString() + txtManuelExtension2.Text + autoChangeValue;
-                            toFile = directoryName + @"\" + toFile + fiExtension;
-
-                            File.Move(fromFile, toFile);
-
-                            autoChangeValue++;
-                            listBoxChangeFile.Items.Add(toFile);
-                        }
-                        messageHelper.messageInformationShow("Dosya isimleri Başarılı bir şekilde değiştirildi.", "Bilgi");
-                        cbAutoChange1.Text = string.Empty;
-                        listBoxFirstFile.Items.Clear();
-                    }
-                    else
-                    {
-                        messageHelper.messageErrorShow("Boş geçtiniz", "HATA");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                messageHelper.messageErrorShow(ex.Message, "Hata");
-            }
-        }
-
-        private void listBoxFirstFile_MouseClick(object sender, MouseEventArgs e)
-        {
-            this.txtManuelTextWrite();
-        }
-
-        /// <summary>
-        /// Manuel değişim ile ilgili TextBox'lar doldurulur.
-        /// </summary>
-        private void txtManuelTextWrite()
-        {
-            string fileExtension = string.Empty;
-            
             if (listBoxFirstFile.SelectedIndex == -1)
-            {
-                lblWarning.Visible = true;
-                lblWarning.Text = "SEÇİM YAPMADINIZ";
-            }
-            else
-            {
-                lblWarning.Visible = false;
-                lblWarning.Text = "";
+                return;
 
-                //En sonda ki .(nokta) işaretinin indexi alınıyor.
-                int lastIndexChar = listBoxFirstFile.SelectedItem.ToString().LastIndexOf(".");
+            lblWarning.Visible = false;
 
-                //Dosya tam yolu ve adı txtManuel TextBox'ına yazılır.
-                string baseFile = listBoxFirstFile.SelectedItem.ToString().Substring(0, lastIndexChar);
-                txtManuel.Text = baseFile;
-
-                //Dosya uzantısı txtManuelExtension TextBox'ına yazılır.
-                fileExtension = listBoxFirstFile.SelectedItem.ToString().Substring(lastIndexChar);
-                txtManuelExtension.Text = fileExtension;
-            }
+            string path = (string)listBoxFirstFile.SelectedItem;
+            txtManuel.Text = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path));
+            txtManuelExtension.Text = Path.GetExtension(path);
         }
 
-        private void outlookLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void listBoxFirstFile_KeyDown(object sender, KeyEventArgs e)
         {
-            System.Diagnostics.Process.Start("mailto:semihcelikol@outlook.com");
-        }
-
-        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            Application.Exit();
-        }
-
-        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            messageHelper.messageInformationShow("Ücretsiz dosya isimlerini değiştirme programıdır.\nVersion 04\nsemihcelikol.com", "HAKKINDA");
+            bool isRemoveKey = e.KeyCode == Keys.Delete || e.KeyCode == Keys.Back;
+            if (isRemoveKey && listBoxFirstFile.SelectedIndex != -1)
+                listBoxFirstFile.Items.RemoveAt(listBoxFirstFile.SelectedIndex);
         }
 
         private void btnClear_Click(object sender, EventArgs e)
@@ -356,159 +104,219 @@ namespace FolderRename
             listBoxFirstFile.Items.Clear();
             listBoxChangeFile.Items.Clear();
             txtManuel.Clear();
+            txtManuelExtension.Clear();
             txtManuel2.Clear();
             txtManuelExtension2.Clear();
-            cbAutoChange1.Text = "";
-            cbAutoChange2.Text = "";
-            cbAutoChange3.Text = "";
-            cbManuel2Change.Text = "";
+            cbAutoChange1.Text = string.Empty;
+            cbAutoChange2.Text = string.Empty;
+            cbAutoChange3.Text = string.Empty;
+            cbManuel2Change.Text = string.Empty;
+        }
+
+        #endregion
+
+        #region Ad değiştirme
+
+        private void btnChange_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (checkBoxManuel.Checked)
+                    RenameSelectedFile();
+                else if (checkBoxManuel2.Checked)
+                    RenameAllFiles(RenameRules.Template(txtManuel2.Text, txtManuelExtension2.Text), cbManuel2Change);
+                else if (checkBoxAutoChange1.Checked)
+                    RenameAllFiles(RenameRules.AddPrefix, cbAutoChange1);
+                else if (checkBoxAutoChange2.Checked)
+                    RenameAllFiles(RenameRules.AddSuffix, cbAutoChange2);
+                else if (checkBoxAutoChange3.Checked)
+                    RenameAllFiles(RenameRules.NumberOnly, cbAutoChange3);
+                else
+                    MessageHelper.ShowError("Önce bir değişim türü seçin.");
+            }
+            catch (Exception ex)
+            {
+                MessageHelper.ShowError(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Manuel değişim: listede seçili tek dosyayı yazılan ada çevirir ve sıradaki dosyayı seçer.
+        /// Tek tek hızlı ilerlemek için önizleme açılmaz; yine de aynı doğrulamadan geçer.
+        /// </summary>
+        private void RenameSelectedFile()
+        {
+            int selectedIndex = listBoxFirstFile.SelectedIndex;
+            if (selectedIndex == -1)
+            {
+                lblWarning.Text = "SEÇİM YAPMADINIZ";
+                lblWarning.Visible = true;
+                return;
+            }
+
+            string source = (string)listBoxFirstFile.SelectedItem;
+            var operation = new RenameOperation(
+                source, RenamePlanner.ResolveTarget(source, txtManuel.Text + txtManuelExtension.Text));
+
+            if (operation.IsUnchanged)
+            {
+                MessageHelper.ShowError("Yeni ad eskisiyle aynı.");
+                return;
+            }
+
+            var operations = new List<RenameOperation> { operation };
+            List<string> errors = RenamePlanner.Validate(operations);
+            if (errors.Count > 0)
+            {
+                MessageHelper.ShowError(string.Join("\n", errors));
+                return;
+            }
+
+            Apply(operations);
+
+            listBoxFirstFile.Items.RemoveAt(selectedIndex);
+            if (listBoxFirstFile.Items.Count > 0)
+            {
+                listBoxFirstFile.SelectedIndex = Math.Min(selectedIndex, listBoxFirstFile.Items.Count - 1);
+            }
+            else
+            {
+                txtManuel.Clear();
+                txtManuelExtension.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Toplu değişim: listedeki tüm dosyalara kuralı uygular, önizlemede onaylanırsa değiştirir.
+        /// </summary>
+        private void RenameAllFiles(NameRule rule, ComboBox startNumberBox)
+        {
+            if (listBoxFirstFile.Items.Count == 0)
+            {
+                MessageHelper.ShowError("Önce adını değiştirmek istediğiniz dosyaları seçin.");
+                return;
+            }
+
+            int startNumber;
+            if (!int.TryParse(startNumberBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out startNumber))
+            {
+                MessageHelper.ShowError("Başlangıç sayısı 0 veya daha büyük bir tam sayı olmalı.");
+                return;
+            }
+
+            List<RenameOperation> operations = RenamePlanner.Build(listBoxFirstFile.Items.Cast<string>(), startNumber, rule);
+            if (operations.Count == 0)
+            {
+                MessageHelper.ShowInfo("Seçilen kurala göre adı değişecek dosya yok.");
+                return;
+            }
+
+            using (var preview = new PreviewDialog(operations, RenamePlanner.Validate(operations)))
+            {
+                if (preview.ShowDialog(this) != DialogResult.OK)
+                    return;
+            }
+
+            Apply(operations);
+
+            listBoxFirstFile.Items.Clear();
+            startNumberBox.Text = string.Empty;
+            MessageHelper.ShowInfo(SuccessMessage);
+        }
+
+        /// <summary>
+        /// Denetlenmiş işlemleri uygular ve geri alınabilmeleri için saklar.
+        /// Hata olursa dosyalar eski adlarına döndürülmüş olarak istisna yukarı iletilir.
+        /// </summary>
+        private void Apply(List<RenameOperation> operations)
+        {
+            RenameExecutor.Execute(operations);
+
+            lastOperations = operations;
+            btnUndo.Enabled = true;
+
+            listBoxChangeFile.BeginUpdate();
+            foreach (var operation in operations)
+                listBoxChangeFile.Items.Add(operation.Target);
+            listBoxChangeFile.EndUpdate();
+        }
+
+        private void btnUndo_Click(object sender, EventArgs e)
+        {
+            List<RenameOperation> reverse = lastOperations.Select(operation => operation.Reverse()).ToList();
+
+            List<string> errors = RenamePlanner.Validate(reverse);
+            if (errors.Count > 0)
+            {
+                MessageHelper.ShowError("Son işlem geri alınamıyor:\n" + string.Join("\n", errors));
+                return;
+            }
+
+            try
+            {
+                RenameExecutor.Execute(reverse);
+            }
+            catch (Exception ex)
+            {
+                MessageHelper.ShowError(ex.Message);
+                return;
+            }
+
+            listBoxChangeFile.BeginUpdate();
+            foreach (var operation in lastOperations)
+                listBoxChangeFile.Items.Remove(operation.Target);
+            listBoxChangeFile.EndUpdate();
+            AddToFileList(lastOperations.Select(operation => operation.Source));
+
+            lastOperations = null;
+            btnUndo.Enabled = false;
+            MessageHelper.ShowInfo("Son işlem geri alındı.");
+        }
+
+        #endregion
+
+        #region Yardım ve menü
+
+        private void btnManuelInfo_Click(object sender, EventArgs e)
+        {
+            MessageHelper.ShowInfo("Örneğin Dosya ismi: AA, Ayraç: _ ve Başlangıç sayısı: 1 ise AA_1, AA_2.. şeklinde ilerleyerek tüm isimleri değiştirir.", HelpCaption);
         }
 
         private void btnInformatin1_Click(object sender, EventArgs e)
         {
-            messageHelper.messageInformationShow("Seçtiğiniz dosyaların başına, seçtiğiniz sayıdan başlayarak, seçilen dosya kadar o sayıyı dosya isminin başına koyup ekler.\n\nÖrneğin 1'i seçtiğiniz ve 10 tane dosyanız var. Bu dosyaların başına 1'den başlayıp 1dosya,2dosya,3dosya... yaparak 10dosya yazıp bitirir.", "Nedir ?");
+            MessageHelper.ShowInfo("Seçtiğiniz dosyaların başına, seçtiğiniz sayıdan başlayarak sıralı sayı ekler.\n\nÖrneğin 1'i seçtiniz ve 10 dosyanız var: 1dosya, 2dosya, 3dosya... 10dosya.", HelpCaption);
         }
 
         private void btnInformatin2_Click(object sender, EventArgs e)
         {
-            messageHelper.messageInformationShow("Seçtiğiniz dosyaların sonuna, seçtiğiniz sayıdan başlayarak, seçilen dosya kadar o sayıyı dosya isminin sonuna koyup ekler.\n\nÖrneğin 1'i seçtiğiniz ve 10 tane dosyanız var. Bu dosyaların başına 1'den başlayıp dosya1,dosy2a,dosya3... yaparak dosya10 yazıp bitirir.", "Nedir ?");
-        }
-
-        private void Form1_Load(object sender, EventArgs e)
-        {
-            checkBoxManuel.Checked = true;
-            panelManuel.Enabled = true;
-            panelManuel2.Enabled = false;
-
-            panelAuto1.Enabled = false;
-            panelAuto2.Enabled = false;
-            panelAuto3.Enabled = false;
-        }
-
-        private void checkBoxManuel_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxManuel.Checked)
-            {
-                panelManuel2.Enabled = false;
-                panelAuto1.Enabled = false;
-                panelAuto2.Enabled = false;
-                panelAuto3.Enabled = false;
-            }
-            else
-            {
-                panelManuel2.Enabled = true;
-                panelAuto1.Enabled = true;
-                panelAuto2.Enabled = true;
-                panelAuto3.Enabled = true;
-            }
-        }
-
-        private void checkBoxAutoChange1_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxAutoChange1.Checked)
-            {
-                panelManuel.Enabled = false;
-                panelManuel2.Enabled = false;
-                panelAuto2.Enabled = false;
-                panelAuto3.Enabled = false;
-            }
-            else
-            {
-                panelManuel.Enabled = true;
-                panelManuel2.Enabled = true;
-                panelAuto2.Enabled = true;
-                panelAuto3.Enabled = true;
-            }
-        }
-
-        private void checkBoxAutoChange2_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxAutoChange2.Checked)
-            {
-                panelManuel.Enabled = false;
-                panelManuel2.Enabled = false;
-                panelAuto1.Enabled = false;
-                panelAuto3.Enabled = false;
-            }
-            else
-            {
-                panelManuel.Enabled = true;
-                panelManuel2.Enabled = true;
-                panelAuto1.Enabled = true;
-                panelAuto3.Enabled = true;
-            }
-        }
-
-        private void linkLabelWebUrl_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
-        {
-            System.Diagnostics.Process.Start("http://semihcelikol.com");
-        }
-
-        private void checkBoxAutoChange3_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxAutoChange3.Checked)
-            {
-                panelManuel.Enabled = false;
-                panelManuel2.Enabled = false;
-                panelAuto1.Enabled = false;
-                panelAuto2.Enabled = false;
-            }
-            else
-            {
-                panelManuel.Enabled = true;
-                panelManuel2.Enabled = true;
-                panelAuto1.Enabled = true;
-                panelAuto2.Enabled = true;
-            }
-        }
-
-        private void listBoxFirstFile_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (listBoxFirstFile.SelectedIndex != -1)
-            {
-                if (e.KeyChar == (char)Keys.Back
-                || e.KeyChar == (char)Keys.Delete
-                || e.KeyChar == (char)Keys.Escape)
-                {
-                    listBoxFirstFile.Items.RemoveAt(listBoxFirstFile.SelectedIndex);
-                }
-            }
-        }
-
-        private void listBoxFirstFile_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (listBoxFirstFile.SelectedIndex != -1)
-            {
-                this.txtManuelTextWrite();
-            }
-        }
-
-        private void checkBoxManuel2_CheckedChanged(object sender, EventArgs e)
-        {
-            if (checkBoxManuel2.Checked)
-            {
-                panelManuel.Enabled = false;
-                panelAuto1.Enabled = false;
-                panelAuto2.Enabled = false;
-                panelAuto3.Enabled = false;
-            }
-            else
-            {
-                panelManuel.Enabled = true;
-                panelAuto1.Enabled = true;
-                panelAuto2.Enabled = true;
-                panelAuto3.Enabled = true;
-            }
-        }
-
-        private void btnManuelInfo_Click(object sender, EventArgs e)
-        {
-            messageHelper.messageInformationShow("Örneğin Dosya ismi:AA, Ayraç:_ ve Başlangıç sayısı :1 ise AA_1,AA_2.. şeklinde ilerleyerek tüm isimleri değiştirir.", "Nedir ?");
+            MessageHelper.ShowInfo("Seçtiğiniz dosyaların sonuna (uzantıdan önce), seçtiğiniz sayıdan başlayarak sıralı sayı ekler.\n\nÖrneğin 1'i seçtiniz ve 10 dosyanız var: dosya1, dosya2, dosya3... dosya10.", HelpCaption);
         }
 
         private void btnInformatin3_Click(object sender, EventArgs e)
         {
-            messageHelper.messageInformationShow("Seçilen tüm dosyalarda dönüp, mevcut ismi siler ve seçtiğiniz sayıdan başlayarak dosya adına sıralı olarak sayıyı yazar.\n\nÖrneğin 1'i seçtiğiniz ve 10 tane dosyanız var.Bu dosya adlarını 1'den başlayıp 1,2,3.. yaparak 10 yazıp bitirir.", "Nedir ?");
+            MessageHelper.ShowInfo("Seçilen dosyaların mevcut adını siler, uzantıyı koruyarak seçtiğiniz sayıdan başlayan sıralı sayı yazar.\n\nÖrneğin 1'i seçtiniz ve 10 dosyanız var: 1, 2, 3... 10.", HelpCaption);
         }
+
+        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            MessageHelper.ShowInfo("Ücretsiz dosya isimlerini değiştirme programıdır.\nVersion 05\nsemihcelikol.com", "HAKKINDA");
+        }
+
+        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
+
+        private void linkLabelWebUrl_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Process.Start(WebSiteUrl);
+        }
+
+        private void outlookLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Process.Start(ContactMail);
+        }
+
+        #endregion
     }
 }

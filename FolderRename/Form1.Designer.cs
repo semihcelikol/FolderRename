@@ -39,6 +39,7 @@
             this.lblChangefile = new System.Windows.Forms.Label();
             this.lblFirstFile = new System.Windows.Forms.Label();
             this.btnClear = new System.Windows.Forms.Button();
+            this.btnUndo = new System.Windows.Forms.Button();
             this.grpBoxContact = new System.Windows.Forms.GroupBox();
             this.linkLabelWebUrl = new System.Windows.Forms.LinkLabel();
             this.outlookLink = new System.Windows.Forms.LinkLabel();
@@ -126,9 +127,8 @@
             this.listBoxFirstFile.Size = new System.Drawing.Size(499, 199);
             this.listBoxFirstFile.TabIndex = 6;
             this.toolTip1.SetToolTip(this.listBoxFirstFile, "CTRL Tuşuna basılı tutarak 1\'den fazla dosya seçebilirsiniz.");
-            this.listBoxFirstFile.MouseClick += new System.Windows.Forms.MouseEventHandler(this.listBoxFirstFile_MouseClick);
             this.listBoxFirstFile.SelectedIndexChanged += new System.EventHandler(this.listBoxFirstFile_SelectedIndexChanged);
-            this.listBoxFirstFile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.listBoxFirstFile_KeyPress);
+            this.listBoxFirstFile.KeyDown += new System.Windows.Forms.KeyEventHandler(this.listBoxFirstFile_KeyDown);
             // 
             // lblWarningFileSelected
             // 
@@ -174,6 +174,17 @@
             this.btnClear.Text = "TÜMÜNÜ TEMİZLE";
             this.btnClear.UseVisualStyleBackColor = true;
             this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
+            //
+            // btnUndo
+            //
+            this.btnUndo.Enabled = false;
+            this.btnUndo.Location = new System.Drawing.Point(603, 496);
+            this.btnUndo.Name = "btnUndo";
+            this.btnUndo.Size = new System.Drawing.Size(107, 77);
+            this.btnUndo.TabIndex = 14;
+            this.btnUndo.Text = "SON İŞLEMİ GERİ AL";
+            this.btnUndo.UseVisualStyleBackColor = true;
+            this.btnUndo.Click += new System.EventHandler(this.btnUndo_Click);
             // 
             // grpBoxContact
             // 
@@ -242,6 +253,7 @@
             this.panelMain.Controls.Add(this.grpBoxContact);
             this.panelMain.Controls.Add(this.listBoxFirstFile);
             this.panelMain.Controls.Add(this.btnClear);
+            this.panelMain.Controls.Add(this.btnUndo);
             this.panelMain.Controls.Add(this.lblWarningFileSelected);
             this.panelMain.Controls.Add(this.lblChangefile);
             this.panelMain.Controls.Add(this.listBoxChangeFile);
@@ -331,7 +343,7 @@
             this.toolTip1.SetToolTip(this.checkBoxManuel2, "Dosay ismi \'XX\' ayraç \'-\' yapıldığında XX-1, XX-2.. şeklinde sırasıyla isimleri d" +
         "eğiştirir.");
             this.checkBoxManuel2.UseVisualStyleBackColor = true;
-            this.checkBoxManuel2.CheckedChanged += new System.EventHandler(this.checkBoxManuel2_CheckedChanged);
+            this.checkBoxManuel2.CheckedChanged += new System.EventHandler(this.modeCheckBox_CheckedChanged);
             // 
             // txtManuelExtension2
             // 
@@ -388,7 +400,7 @@
             this.checkBoxAutoChange3.Text = "Otomatik Sıralı Değişim 3";
             this.toolTip1.SetToolTip(this.checkBoxAutoChange3, resources.GetString("checkBoxAutoChange3.ToolTip"));
             this.checkBoxAutoChange3.UseVisualStyleBackColor = true;
-            this.checkBoxAutoChange3.CheckedChanged += new System.EventHandler(this.checkBoxAutoChange3_CheckedChanged);
+            this.checkBoxAutoChange3.CheckedChanged += new System.EventHandler(this.modeCheckBox_CheckedChanged);
             // 
             // btnInformatin3
             // 
@@ -460,7 +472,7 @@
             this.checkBoxAutoChange2.Text = "Otomatik Sıralı Değişim 2";
             this.toolTip1.SetToolTip(this.checkBoxAutoChange2, resources.GetString("checkBoxAutoChange2.ToolTip"));
             this.checkBoxAutoChange2.UseVisualStyleBackColor = true;
-            this.checkBoxAutoChange2.CheckedChanged += new System.EventHandler(this.checkBoxAutoChange2_CheckedChanged);
+            this.checkBoxAutoChange2.CheckedChanged += new System.EventHandler(this.modeCheckBox_CheckedChanged);
             // 
             // btnInformatin2
             // 
@@ -514,7 +526,7 @@
             this.checkBoxAutoChange1.Text = "Otomatik Sıralı Değişim 1";
             this.toolTip1.SetToolTip(this.checkBoxAutoChange1, resources.GetString("checkBoxAutoChange1.ToolTip"));
             this.checkBoxAutoChange1.UseVisualStyleBackColor = true;
-            this.checkBoxAutoChange1.CheckedChanged += new System.EventHandler(this.checkBoxAutoChange1_CheckedChanged);
+            this.checkBoxAutoChange1.CheckedChanged += new System.EventHandler(this.modeCheckBox_CheckedChanged);
             // 
             // btnInformatin1
             // 
@@ -591,7 +603,7 @@
             this.checkBoxManuel.Text = "Manuel değişim";
             this.toolTip1.SetToolTip(this.checkBoxManuel, "Dosyanızın adını kendiniz değiştirin.\r\n");
             this.checkBoxManuel.UseVisualStyleBackColor = true;
-            this.checkBoxManuel.CheckedChanged += new System.EventHandler(this.checkBoxManuel_CheckedChanged);
+            this.checkBoxManuel.CheckedChanged += new System.EventHandler(this.modeCheckBox_CheckedChanged);
             // 
             // txtManuel
             // 
@@ -680,6 +692,7 @@
         private System.Windows.Forms.Label lblChangefile;
         private System.Windows.Forms.Label lblFirstFile;
         private System.Windows.Forms.Button btnClear;
+        private System.Windows.Forms.Button btnUndo;
         private System.Windows.Forms.GroupBox grpBoxContact;
         private System.Windows.Forms.LinkLabel outlookLink;
         private System.Windows.Forms.Label lblCopyhright;

@@ -1,26 +1,43 @@
 # FolderRename
-Dosya isimlerini değiştirme programı.(Windows Form Application)
 
-<h2>Bu program şunları yapabilmektedir:</h2>
+Windows için toplu dosya adı değiştirme programı (Windows Forms, .NET Framework 4.8).
 
-<h3>1- Manuel Değişim</h3>
-Windowsta dosyaya sağ tıklayıp isim değiştirmenin aynısı.
-Tek farkı birden fazla dosyayı listeye atıp, oradan tek tek ilerleyip daha hızlı değiştirebilirsiniz.
+## Özellikler
 
-<h3>2- Manuel Değişim 2</h3>
-Bu özellik ile istediğimiz formatta isimleri değiştirebilirsiniz. Örneğin; N tane dosyanın isimlerini AA_1, AA_2, AA_3... gibi.
-Örnek detay gif link: http://semihcelikol.com/wp-content/uploads/2019/01/FolderRenameManuelChange2.gif
+### 1- Manuel Değişim
+Windows'ta dosyaya sağ tıklayıp ad değiştirmenin aynısı. Farkı, birden fazla dosyayı listeye atıp
+tek tek ilerleyerek daha hızlı değiştirebilmenizdir. Bir dosyanın adı değişince sıradaki dosya otomatik seçilir.
 
-<h3>2- Otomatik Sıralı Değişim 1</h3>
-Seçtiğiniz dosyaların başına, seçtiğiniz sayıdan başlayarak, tüm dosya isimlerinin başına o sayıyı koyup ekler.
-"Örneğin 1'i seçtiğiniz ve 10 tane dosyanız var. Bu dosyaların başına 1'den başlayıp 1dosya,2dosya,3dosya... yaparak 10dosya yazıp bitirir."
+### 2- Manuel Değişim 2
+Dosyaları istediğiniz şablonla adlandırır. Örneğin taban ad `AA`, ayraç `_`, başlangıç `1` ise:
+`AA_1, AA_2, AA_3...`
 
-<h3>3- Otomatik Sıralı Değişim 2</h3>
-Bu kez seçtiğiniz sayıyı dosyaların sonuna yazarak isimleri değiştirir.
-"Örneğin 1'i seçtiğiniz ve 10 tane dosyanız var. Bu dosyaların başına 1'den başlayıp dosya1,dosya2,dosya3... yaparak dosya10 yazıp bitirir."
+Örnek: http://semihcelikol.com/wp-content/uploads/2019/01/FolderRenameManuelChange2.gif
 
-<h3>4- Otomatik Sıralı Değişim 3</h3>
-Seçilen tüm dosyalarda dönüp mevcut ismi siler ve seçtiğiniz sayıdan başlayarak dosya adına sıralı olarak sayıyı yazar.
-"Örneğin 1'i seçtiğiniz ve 10 tane dosyanız var. Bu dosya adlarını silerek, 1'den başlayıp 1,2,3.. yapar ve en son 10 yazıp bitirir."
+### 3- Otomatik Sıralı Değişim 1
+Seçilen sayıdan başlayarak her dosya adının **başına** sıra numarası ekler: `1dosya, 2dosya, 3dosya...`
 
-4.Örnek detay gif link : http://semihcelikol.com/wp-content/uploads/2017/04/FileNameAutoChange.gif
+### 4- Otomatik Sıralı Değişim 2
+Seçilen sayıdan başlayarak her dosya adının **sonuna** (uzantıdan önce) sıra numarası ekler:
+`dosya1, dosya2, dosya3...`
+
+### 5- Otomatik Sıralı Değişim 3
+Mevcut adı silip uzantıyı koruyarak yalnızca sıra numarası yazar: `1, 2, 3...`
+
+Örnek: http://semihcelikol.com/wp-content/uploads/2017/04/FileNameAutoChange.gif
+
+## Güvenlik
+
+- **Önizleme:** Toplu değişimlerde eski ve yeni adlar, değişiklik yapılmadan önce yan yana gösterilir.
+- **Çakışma denetimi:** Var olan bir dosyanın üzerine yazacak, aynı ada çıkan ya da Windows'un kabul etmediği
+  adlar önceden yakalanır; bu durumda hiçbir dosyaya dokunulmaz.
+- **Ya hepsi ya hiçbiri:** Değişim yarıda bir hataya takılırsa tüm dosyalar eski adlarına döndürülür.
+- **Geri al:** Son yapılan değişim tek tıkla geri alınabilir.
+
+## Derleme
+
+Visual Studio ile `FolderRename.sln` dosyasını açıp derleyin ya da komut satırından:
+
+```
+msbuild FolderRename.sln -p:Configuration=Release
+```

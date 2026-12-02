@@ -1,5 +1,8 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
-################################################################################
+# Visual Studio
+.vs/
+*.user
+*.suo
 
-/.vs/FolderRename/v15
+# Derleme çıktıları
+[Bb]in/
+[Oo]bj/
